@@ -401,6 +401,88 @@ jq -e '(.[] | select(.clave == "ravn-trio-40") | .estado_real == "sin-cuota" and
   and (.[] | select(.clave == "ravn-trio-43") | .estado_real == "vivo")' <<<"$json_agy_conf" >/dev/null \
   || fallo "con TRIO_QUOTA_PATTERNS propio el patrón de agy debía seguir aplicando: $json_agy_conf"
 
+# 10c. Regresión (#132): pie de estado de agy al 96% y «sin 429» NO es sin-cuota;
+# 0% disponible / Semanal disp.: 0% sí lo es.
+pj_pie="$tmp/HR-PIE"
+mkdir -p "$pj_pie/.trio"/ravn-trio-{50,51,52,53}
+git init -q "$pj_pie"
+echo 'proyecto: HR-PIE' > "$pj_pie/proyecto.yml"
+cat > "$pj_pie/.trio/ravn-trio-50/status.json" <<EOF
+{"ticket":"ravn-trio-50","estado":"hecho","paso":"cierre","owner":"os-ravn-trio-50","heartbeat_at":"$now_iso","timestamp":"$now_iso"}
+EOF
+cat > "$pj_pie/.trio/ravn-trio-51/status.json" <<EOF
+{"ticket":"ravn-trio-51","estado":"en-curso","paso":"wk","owner":"wk-ravn-trio-51","heartbeat_at":"$now_iso","timestamp":"$now_iso"}
+EOF
+cat > "$pj_pie/.trio/ravn-trio-52/status.json" <<EOF
+{"ticket":"ravn-trio-52","estado":"en-curso","paso":"wk","owner":"wk-ravn-trio-52","heartbeat_at":"$now_iso","timestamp":"$now_iso"}
+EOF
+cat > "$pj_pie/.trio/ravn-trio-53/status.json" <<EOF
+{"ticket":"ravn-trio-53","estado":"en-curso","paso":"wk","owner":"wk-ravn-trio-53","heartbeat_at":"$now_iso","timestamp":"$now_iso"}
+EOF
+
+mkdir -p "$tmp/bin_herdr_pie"
+cat > "$tmp/bin_herdr_pie/herdr" <<'EOF'
+#!/usr/bin/env bash
+case "${1:-} ${2:-}" in
+  "workspace list")
+    echo '{"result":{"workspaces":[{"workspace_id":"w50","label":"trio HR-PIE/ravn-trio#50"},{"workspace_id":"w51","label":"trio HR-PIE/ravn-trio#51"},{"workspace_id":"w52","label":"trio HR-PIE/ravn-trio#52"},{"workspace_id":"w53","label":"trio HR-PIE/ravn-trio#53"}]}}'
+    ;;
+  "agent list")
+    echo '{"result":{"agents":[]}}'
+    ;;
+  "agent get")
+    case "${3:-}" in
+      os-ravn-trio-50) echo '{"result":{"agent":{"name":"os-ravn-trio-50","agent_status":"idle","workspace_id":"w50"}}}' ;;
+      wk-ravn-trio-51) echo '{"result":{"agent":{"name":"wk-ravn-trio-51","agent_status":"working","workspace_id":"w51"}}}' ;;
+      wk-ravn-trio-52) echo '{"result":{"agent":{"name":"wk-ravn-trio-52","agent_status":"working","workspace_id":"w52"}}}' ;;
+      wk-ravn-trio-53) echo '{"result":{"agent":{"name":"wk-ravn-trio-53","agent_status":"working","workspace_id":"w53"}}}' ;;
+      *) exit 1 ;;
+    esac
+    ;;
+  "agent read")
+    case "${3:-}" in
+      os-ravn-trio-50)
+        printf 'Listo, PR mergeado.\n📅 Semanal disp.: 96%% (renueva en 2d 8h)\n🛡 Seguridad agy: OK (0 escalaciones, sin 429)\n'
+        ;;
+      wk-ravn-trio-51)
+        printf '📅 Semanal disp.: 0%% (renueva en 2d 8h)\n🛡 Seguridad agy: OK (0 escalaciones, sin 429)\n'
+        ;;
+      wk-ravn-trio-52)
+        printf 'Cuota agotada: 0%% disponible\n'
+        ;;
+      wk-ravn-trio-53)
+        printf 'Queda 10%% disponible\n📅 Semanal disp.: 10%% (renueva en 1d 2h)\n'
+        ;;
+      *) echo "working normally..." ;;
+    esac
+    ;;
+  *) exit 1 ;;
+esac
+EOF
+chmod +x "$tmp/bin_herdr_pie/herdr"
+
+json_pie="$(PATH="$tmp/bin_herdr_pie:$PATH" "$aqui/pj-trio" fleet "$pj_pie" --json --no-gh)"
+jq -e '
+  (.[] | select(.clave == "ravn-trio-50") | .estado_real != "sin-cuota" and .estado_real == "vivo" and .quota_resets_in == "")
+  and
+  (.[] | select(.clave == "ravn-trio-51") | .estado_real == "sin-cuota")
+  and
+  (.[] | select(.clave == "ravn-trio-52") | .estado_real == "sin-cuota")
+  and
+  (.[] | select(.clave == "ravn-trio-53") | .estado_real == "vivo")
+' <<<"$json_pie" >/dev/null || fallo "regresión #132 (pie de agy 96%/sin 429 vs 0% disponible): $json_pie"
+
+json_pie_conf="$(PJ_TRIO_CONFIG="$conf_propio" PATH="$tmp/bin_herdr_pie:$PATH" "$aqui/pj-trio" fleet "$pj_pie" --json --no-gh)"
+jq -e '
+  (.[] | select(.clave == "ravn-trio-50") | .estado_real == "vivo")
+  and
+  (.[] | select(.clave == "ravn-trio-51") | .estado_real == "sin-cuota")
+  and
+  (.[] | select(.clave == "ravn-trio-52") | .estado_real == "sin-cuota")
+  and
+  (.[] | select(.clave == "ravn-trio-53") | .estado_real == "vivo")
+' <<<"$json_pie_conf" >/dev/null || fallo "regresión #132 con TRIO_QUOTA_PATTERNS propio: $json_pie_conf"
+
 # 11. Cruce GitHub (gh): pr-abierto, en-review, mergeado -> terminado, y --no-gh / hecho omiten gh.
 pj_gh="$tmp/HR-GH"
 mkdir -p \
