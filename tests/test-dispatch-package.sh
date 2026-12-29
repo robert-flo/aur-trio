@@ -16,7 +16,7 @@ fail() {
 
 WORKFLOW="$ROOT_DIR/.github/workflows/dispatch-package.yml"
 CI_WORKFLOW="$ROOT_DIR/.github/workflows/ci.yml"
-SOURCE_REPO="robert-flo/ravn-trio"
+SOURCE_REPO="robert-flo/aur-trio"
 
 # El disparo vigila el CI existente por su nombre (leído de ci.yml, no
 # copiado) y el job filtra conclusion success y evento push.

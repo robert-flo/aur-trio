@@ -1,6 +1,6 @@
 name: Release
 
-# Un GitHub Release por versión, sin pasos manuales: ravn-trio-arch detecta
+# Un GitHub Release por versión, sin pasos manuales: aur-trio-arch detecta
 # versiones nuevas por releases/latest (no por tags), así que un tag sin
 # release deja el paquete viejo. Dispara de dos formas, porque la versión
 # vive en herdr-plugin.toml y el tag vN.N.N se empuja a mano tras el merge
@@ -8,7 +8,7 @@ name: Release
 # herdr-plugin.toml (red si el tag no se empuja; entonces el release crea el
 # tag en el commit del merge). Idempotente: si el release ya existe, no hace
 # nada. Marca latest solo a la versión más alta. Con un release nuevo y
-# latest, despacha upstream-released a ravn-trio-arch para que suba el
+# latest, despacha upstream-released a aur-trio-arch para que suba el
 # PKGBUILD y publique sin esperar al cron diario.
 
 on:

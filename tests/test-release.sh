@@ -15,7 +15,7 @@ fail() {
 }
 
 WORKFLOW="$ROOT_DIR/.github/workflows/release.yml"
-SOURCE_REPO="robert-flo/ravn-trio"
+SOURCE_REPO="robert-flo/aur-trio"
 
 # Disparos: push de tags v* y push a main que toca herdr-plugin.toml, con
 # contents: write para crear el release con GITHUB_TOKEN.
@@ -96,15 +96,15 @@ calls() { cat "$STUB_DIR/gh-calls"; }
 
 # Caso: push del tag nuevo → release sobre el tag existente, latest, y despacho a -arch con su token.
 STUB_RELEASES=$'v0.1.3\nv0.1.7' STUB_TAGS='v0.1.8' run_release tag v0.1.8 0.1.8 || fail "tag push: $(cat "$TEST_ROOT/out")"
-calls | grep -qF 'release create v0.1.8 -R robert-flo/ravn-trio --verify-tag --title ravn-trio 0.1.8 --generate-notes --latest=true' || \
+calls | grep -qF 'release create v0.1.8 -R robert-flo/aur-trio --verify-tag --title ravn-trio 0.1.8 --generate-notes --latest=true' || \
   fail "tag push must create a latest release on the pushed tag: $(calls)"
-calls | grep -qF 'api repos/robert-flo/ravn-trio-arch/dispatches -f event_type=upstream-released -f client_payload[tag]=v0.1.8' || \
+calls | grep -qF 'api repos/robert-flo/aur-trio-arch/dispatches -f event_type=upstream-released -f client_payload[tag]=v0.1.8' || \
   fail "a new latest release must dispatch upstream-released to the -arch repo: $(calls)"
 calls | grep -qxF 'token=arch_token' || fail 'the -arch dispatch must use ARCH_DISPATCH_TOKEN'
 
 # Caso: push a main con versión nueva y sin tag → el release crea el tag en el commit del merge.
 STUB_RELEASES='v0.1.7' STUB_TAGS='' run_release branch main 0.1.8 || fail "main push: $(cat "$TEST_ROOT/out")"
-calls | grep -qF 'release create v0.1.8 -R robert-flo/ravn-trio --target abc123' || \
+calls | grep -qF 'release create v0.1.8 -R robert-flo/aur-trio --target abc123' || \
   fail "a main push without the tag must create it at GITHUB_SHA: $(calls)"
 
 # Caso: el release ya existe → no crea ni despacha.
